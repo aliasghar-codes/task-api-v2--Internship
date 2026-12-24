@@ -5,26 +5,49 @@ const app = express();
 
 app.use(express.json());
 
-db.exec(`
-    CREATE TABLE IF NOT EXISTS tasks(
-        id INTEGER primary key,
-        title TEXT NOT NULL CHECK (length(title) <= 50),
-        done BOOLEAN DEFAULT 0
-    )
-`);
+app.get("/", (req, res) => {
+    return res.status(200).json({
+        name: "Task Api",
+        version: "2.0",
+        endpoints: ["/tasks"]
+    })
+});
 
-const { total } = db.prepare(`SELECT COUNT(*) AS total FROM tasks`).get();
+app.get("/health", (req, res) => {
+    return res.status(200).json({ status: "ok" })
+});
 
-if(total === 0){
-    db.prepare(`INSERT INTO tasks (title, done) VALUES (?, ?), (?, ?), (?, ?)`)
-    .run(
-        "This is the first dummy task", 1,  
-        "This is the second dummy task", 0,
-        "This is the third dummy task", 0
-    )
-}
+app.get("/tasks", (req, res) => {
+    try {
+        const tasks = db.prepare(`SELECT * FROM tasks`).all();
+        return res.status(200).json(tasks);
 
-const data = db.prepare(`SELECT * FROM tasks`).all();
-console.log(data)
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ error: "Internal Server Error"});
+    }
+});
+
+app.get("/tasks/:id", (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if(isNaN(id)){
+            return res.status(400).json({ error: "Please enter valid id" })
+        }
+        
+        const task = db.prepare(`SELECT * FROM tasks WHERE id = ?`).get(id);
+    
+        if(!task){
+            return res.status(404).json({ error: "Task not found" });
+        }
+    
+        return res.status(200).json(task)
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ error: "Internal Server Error"});
+    }
+});
 
 app.listen(8000, () => console.log("Server is running"));
