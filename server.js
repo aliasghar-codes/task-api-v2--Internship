@@ -50,4 +50,32 @@ app.get("/tasks/:id", (req, res) => {
     }
 });
 
+app.post("/tasks", (req, res) => {
+    try {
+        const { title, done } = req.body;
+    
+        if(!title || typeof(title) !== "string" || title.trim() === ""){
+            return res.status(400).json({ error: "title is required"});
+        };
+        
+        let doneBinary = 0
+
+        if(done === true){
+            doneBinary = 1
+        }
+
+        const newTask = db.prepare(`INSERT INTO tasks(title, done) VALUES(?, ?)`).run(title, doneBinary);
+
+        return res.status(201).json({
+            id: newTask.lastInsertRowid,
+            title,
+            done: doneBinary
+        });
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ error: "Internal Server Error"});
+    }
+})
+
 app.listen(8000, () => console.log("Server is running"));
