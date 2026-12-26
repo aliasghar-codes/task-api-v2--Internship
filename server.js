@@ -1,10 +1,13 @@
 import express from "express";
+import swaggerUi from 'swagger-ui-express';
+import swaggerDocument from './openapi.json' with {type: "json"};
 import db from "./db.js";
 
 const app = express();
-const port = 8000;
+const port = 3000;
 
 app.use(express.json());
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 app.get("/", (req, res) => {
     return res.status(200).json({
